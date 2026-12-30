@@ -1,0 +1,103 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Project config for maintaining the global OpenCode setup living in ~/.config/opencode.
+  // Start OpenCode in this folder (C:\Dev\_Config\Scripts\OpenCode\OpenCode-Admin) to use it.
+  // It is deliberately isolated: the config loads only for sessions started here or below.
+  // V2 permissions only: no V1 "permission", "bash" or "task" keys.
+
+  "default_agent": "opencode-admin",
+
+  "agents": {
+    "opencode-admin": {
+      "description": "Reviews and updates global OpenCode config, AGENTS.md, skills and agents. Proposes changes before writing.",
+      "mode": "primary",
+      "system": "You maintain the user's global OpenCode setup in ~/.config/opencode (opencode.jsonc, AGENTS.md, cli.json, skills/, agents/, commands/). Work read-only first: inspect, report findings, and propose the exact edits. Write only after the user agrees. Never delete a skill, agent or instruction file; supersede it or ask. Preserve unrelated settings and comments. Skills are directories under skills/<id>/SKILL.md with name and description frontmatter; instructions are AGENTS.md files. After editing config, rely on live reload rather than telling the user to restart. Report what changed and what still needs the user."
+    }
+  },
+
+  "permissions": [
+    // --- Global OpenCode home: the only external tree that may be edited ---
+    { "action": "external_directory", "resource": "~/.config/opencode/*", "effect": "allow" },
+    { "action": "read", "resource": "~/.config/opencode/*", "effect": "allow" },
+    // Config edits ask: silently widening global permissions would affect every project.
+    { "action": "edit", "resource": "~/.config/opencode/*", "effect": "ask" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+
+    // We are deliberately going to edit OpenCode configuration
+    { "action": "read", "resource": "C:/Dev/_Config/*", "effect": "allow" },
+    { "action": "edit", "resource": "C:/Dev/_Config/*", "effect": "ask" },
+
+    // --- This profile folder: its own config and notes ask ---
+    // Edit resources for internal files are Location-relative, not absolute. An absolute
+    // path pattern never matches an edit in this folder, so the files are named directly.
+    // This stops opencode.jsonc from being rewritten silently to widen its own permissions.
+    { "action": "edit", "resource": "*", "effect": "ask" },
+    { "action": "edit", "resource": ".opencode/opencode.jsonc", "effect": "ask" },
+    { "action": "edit", "resource": ".opencode/opencode.json", "effect": "deny" },
+
+    // --- Logs for troubleshooting: readable, never writable ---
+    { "action": "external_directory", "resource": "~/.local/share/opencode/*", "effect": "allow" },
+    { "action": "read", "resource": "~/.local/share/opencode/log/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/.local/share/opencode/*", "effect": "deny" },
+
+    // --- Secrets and credentials: never read, never written ---
+    { "action": "read", "resource": "*/service*.json", "effect": "deny" },
+    { "action": "read", "resource": "*auth.json*", "effect": "deny" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.pem", "effect": "deny" },
+    { "action": "read", "resource": "*.key", "effect": "deny" },
+    { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.*", "effect": "deny" },
+    { "action": "edit", "resource": "*.pem", "effect": "deny" },
+    { "action": "edit", "resource": "*.key", "effect": "deny" },
+
+    // --- Skills: allow discovery and loading ---
+    { "action": "skill", "resource": "*", "effect": "allow" },
+
+    // --- Web: OpenCode docs only, for verifying settings against V2 docs ---
+    { "action": "webfetch", "resource": "https://opencode.ai/*", "effect": "allow" },
+    { "action": "webfetch", "resource": "*", "effect": "ask" },
+    { "action": "websearch", "resource": "*", "effect": "ask" },
+
+    // --- Shell: read-only OpenCode CLI and inspection only ---
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "opencode --version*", "effect": "allow" },
+    { "action": "shell", "resource": "opencode service status*", "effect": "allow" },
+    { "action": "shell", "resource": "opencode mcp list*", "effect": "allow" },
+    { "action": "shell", "resource": "opencode api get *", "effect": "allow" },
+    { "action": "shell", "resource": "Get-ChildItem *", "effect": "allow" },
+    { "action": "shell", "resource": "Get-Content *", "effect": "allow" },
+    { "action": "shell", "resource": "git status*", "effect": "allow" },
+    { "action": "shell", "resource": "git diff*", "effect": "allow" },
+
+    // Writes must go through the edit tool so path rules apply.
+    { "action": "shell", "resource": "Set-Content *", "effect": "deny" },
+    { "action": "shell", "resource": "Add-Content *", "effect": "deny" },
+    { "action": "shell", "resource": "Out-File *", "effect": "deny" },
+    { "action": "shell", "resource": "New-Item *", "effect": "deny" },
+    { "action": "shell", "resource": "Copy-Item *", "effect": "deny" },
+    { "action": "shell", "resource": "Move-Item *", "effect": "deny" },
+    { "action": "shell", "resource": "Rename-Item *", "effect": "deny" },
+    { "action": "shell", "resource": "Remove-Item *", "effect": "deny" },
+    { "action": "shell", "resource": "rm *", "effect": "deny" },
+    { "action": "shell", "resource": "del *", "effect": "deny" },
+    { "action": "shell", "resource": "git push*", "effect": "deny" },
+    { "action": "shell", "resource": "git reset*", "effect": "deny" }
+  ],
+  // ============================================================
+  // POLICIES
+  // ============================================================
+  "policies": [
+    // Hard stops that survive project and agent rules.
+    { "action": "tool.use", "resource": "shell:git push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:Remove-Item *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:del *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git reset*", "effect": "deny" },
+    // No "Allow always" for edits: a saved edit approval is a broad `*` allow.
+    { "action": "experimental.permission.save", "resource": "edit:*", "effect": "deny" }
+  ]
+}

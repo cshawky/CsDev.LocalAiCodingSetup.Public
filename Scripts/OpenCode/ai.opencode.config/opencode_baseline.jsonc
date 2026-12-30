@@ -1,0 +1,150 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    // ============================================================
+    // Version 2.0.1
+    // Author: CShawky
+    // Created: 2026-09-01
+    // Last Modified: 2026-12-1
+    //
+    // V2 uses last-match-wins. Broad rules come first, protections
+    // last so they can never be overridden by an earlier allow.
+    // ============================================================
+    // SHELL COMMANDS
+    // ============================================================
+    // Ask before executing shell commands unless explicitly
+    // permitted by a more specific rule below.
+    // NOTE: shell runs with full host authority; this ask rule is
+    // the primary guard for everything path rules cannot see.
+    { "action": "shell", "resource": "*", "effect": "ask" },
+
+    // Read-only listing. Folder access is still limited by external_directory:
+    // project, C:/Dev/Temp and allowed libraries pass; _Private is blocked;
+    // other folders still prompt.
+    { "action": "shell", "resource": "Get-ChildItem *", "effect": "allow" },
+    { "action": "shell", "resource": "gci *", "effect": "allow" },
+    { "action": "shell", "resource": "dir *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "Test-Path *", "effect": "allow" },
+    { "action": "shell", "resource": "Get-Location *", "effect": "allow" },    
+
+    // Allow routine, non-destructive Git inspection.
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    // Never allow OpenCode to push changes automatically.
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+
+    // ============================================================
+    // EXTERNAL DIRECTORY ACCESS
+    // ============================================================
+    // Ask before any access outside the project Location/worktree.
+    // Restores the prompt removed by default in v2.0.25 (issue #54524).
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    // Trusted: scratch area. Narrower allow follows the broad ask.
+    { "action": "external_directory", "resource": "C:/Dev/Temp/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "{env:TEMP}/Logs/*", "effect": "allow" },
+    { "action": "read", "resource": "{env:TEMP}/Logs/*", "effect": "allow" },    
+
+    // ============================================================
+    // READ / SEARCH
+    // ============================================================
+    // Allow file reads by default...
+    { "action": "read", "resource": "*", "effect": "allow" },
+    // ...but protect secrets. These must come AFTER the broad rule
+    // because the last matching rule wins.
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+  
+    // Allow directory browsing and searches.
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+
+    // ============================================================
+    // FILE MODIFICATION
+    // ============================================================
+    // Default: ask before modifying any file.
+    { "action": "edit", "resource": "*", "effect": "ask" },
+    // Allow writes anywhere below C:\Dev\Temp.
+    { "action": "edit", "resource": "C:/Dev/Temp/*", "effect": "allow" },
+
+    // ============================================================
+    // PRIVATE AREA
+    // Deny cannot be overridden by anything above this block.
+    // ============================================================
+    { "action": "external_directory", "resource": "C:/Dev/_Private/*", "effect": "deny" },
+    { "action": "read", "resource": "C:/Dev/_Private/*", "effect": "deny" },
+    { "action": "edit", "resource": "C:/Dev/_Private/*", "effect": "deny" },
+    { "action": "read", "resource": "C:/Dev/_Config/*", "effect": "deny" },
+    { "action": "edit", "resource": "C:/Dev/_Config/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
+    { "action": "read", "resource": "*/.opencode/opencode.jsonc", "effect": "deny" },
+    { "action": "edit", "resource": "*/.opencode/opencode.jsonc", "effect": "deny" },
+    // OpenCode settings and the admin profile: only editable from the profile session.
+    // The profile's project config overrides the global deny with `ask`.
+    { "action": "read", "resource": "~/.config/opencode/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/opencode/*", "effect": "deny" },
+    // No changes to OpenCode-Admin allowed without explicit ask.
+    { "action": "read", "resource": "*OpenCode-Admin/*", "effect": "ask" },
+    { "action": "edit", "resource": "*OpenCode-Admin/*", "effect": "deny" },
+    // Ask before editing the AGENTS.md file in the user's opencode config.
+    { "action": "read", "resource": "~/.config/opencode/AGENTS.md", "effect": "allow" },
+    { "action": "edit", "resource": "~/.config/opencode/AGENTS.md", "effect": "ask" },
+  
+    // ============================================================
+    // SYSTEM FOLDERS
+    // Writes are hard-denied; reads ask. Last block so the denies
+    // always win, even for sessions opened at a high-level root.
+    // ============================================================
+    { "action": "external_directory", "resource": "C:/Windows/*", "effect": "ask" },
+    { "action": "external_directory", "resource": "C:/Program Files/*", "effect": "ask" },
+    { "action": "external_directory", "resource": "C:/Program Files (x86)/*", "effect": "ask" },
+    { "action": "external_directory", "resource": "C:/ProgramData/*", "effect": "ask" },
+    { "action": "read", "resource": "C:/Windows/*", "effect": "ask" },
+    { "action": "read", "resource": "C:/Program Files/*", "effect": "ask" },
+    { "action": "read", "resource": "C:/Program Files (x86)/*", "effect": "ask" },
+    { "action": "read", "resource": "C:/ProgramData/*", "effect": "ask" },
+    { "action": "edit", "resource": "C:/Windows/*", "effect": "deny" },
+    { "action": "edit", "resource": "C:/Program Files/*", "effect": "deny" },
+    { "action": "edit", "resource": "C:/Program Files (x86)/*", "effect": "deny" },
+    { "action": "edit", "resource": "C:/ProgramData/*", "effect": "deny" },
+
+    // Skills
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "databricks-*", "effect": "deny" },
+    { "action": "skill", "resource": "internal-*", "effect": "deny" },
+  
+    // Shared library source: read-only access
+    { "action": "external_directory", "resource": "C:/Dev/VS/CShawky/*", "effect": "allow" },
+    { "action": "read", "resource": "C:/Dev/VS/CShawky/*", "effect": "allow" },
+    { "action": "edit", "resource": "C:/Dev/VS/CShawky/*", "effect": "deny" },
+    
+    // Don't allow PowerShell file cmdlets in shell. Leave Get-Content, Select-String, Remove-Item and similar on ask. 
+    // Then the agent uses the built-in read and grep tools, which do check your path rules.
+    { "action": "shell", "resource": "Remove-Item * -Recurse*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -r*", "effect": "deny" },
+    { "action": "shell", "resource": "Format-*", "effect": "deny" }
+
+  ],
+
+  // ============================================================
+  // POLICIES
+  // ============================================================
+  "policies": [
+    // Hard-deny edits to any OpenCode config file. Policy beats every project,
+    // agent and saved-approval rule, so no session can modify these files. Edits
+    // must be proposed as diffs and applied by the user outside the agent.
+    { "action": "tool.use", "resource": "edit:*opencode.jsonc", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*opencode.json", "effect": "deny" },
+    // No "Allow always" for edits: a saved edit approval is a broad `*` allow.
+    { "action": "experimental.permission.save", "resource": "edit:*", "effect": "deny" }
+  ],
+
+  // ============================================================
+  // PROVIDERS
+  // ============================================================
+  "providers": {
+  }
+}

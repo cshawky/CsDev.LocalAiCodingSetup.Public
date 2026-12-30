@@ -1,0 +1,57 @@
+
+# --- Secrets / credentials ---
+*.env
+.env.*
+**/secrets.*
+secrets/*.local.json
+**/*api_key*
+**/*token*
+huggingface_hub_token.txt
+
+# --- Model files & weights (never belong in this repo) ---
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.onnx
+**/Models/**
+**/GLM-5.2/**
+**/DeepSeek-V4-Flash/**
+**/OLMoE/**
+**/Inkling/**
+
+# --- Colibri build artifacts & learned caches ---
+*.exe
+*.dll
+*.o
+*.obj
+.coli_usage
+.coli_kv
+**/Colibri/repo/**
+**/Colibri/bin/**
+
+# --- Conda / Python ---
+__pycache__/
+*.pyc
+.conda/
+envs/
+
+# --- Visual Studio / VS Code local state ---
+.vs/
+bin/
+obj/
+*.user
+*.suo
+.vscode/*.log
+
+# --- OS / editor noise ---
+Thumbs.db
+desktop.ini
+*.swp
+*.bak
+*.tmp
+
+# --- Logs, benchmarks, run output ---
+*.log
+iobench_results/
+TXT/
